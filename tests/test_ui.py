@@ -36,7 +36,7 @@ class TestCreditUi(HttpCase):
         self.env['ir.config_parameter'].sudo().set_param('isd_credit_app.warning_threshold', '0')
         user = self.env['res.users'].create({
             'name': 'Hint User', 'login': 'hint_user', 'password': 'hint_user_pw1',
-            'groups_id': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref('base.group_partner_manager').id])],
+            'group_ids': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref('base.group_partner_manager').id])],
         })
         self.assertTrue(user)
         self.browser_js('/odoo/action-base.action_partner_form/new', WAIT + """

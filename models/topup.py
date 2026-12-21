@@ -122,7 +122,7 @@ class CreditTopup(models.Model):
 
     # ------------------------------------------------------------- flow
     def action_submit(self):
-        vendors = self.env.ref('isd_credit_app.group_credit_vendor').sudo().users.filtered(
+        vendors = self.env.ref('isd_credit_app.group_credit_vendor').sudo().user_ids.filtered(
             lambda u: u.active and not u.share and u.id != self.env.ref('base.user_root').id)
         for topup in self:
             if topup.state != 'draft':

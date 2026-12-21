@@ -77,7 +77,7 @@ class CreditLimit(models.Model):
         own = Limit.search([('user_id', '=', user.id)] + company_domain)
         if own:
             return own
-        return Limit.search([('group_id', 'in', user.groups_id.ids)] + company_domain)
+        return Limit.search([('group_id', 'in', user.group_ids.ids)] + company_domain)
 
     @api.model
     def _check_user(self, user, credits, company=None):

@@ -84,9 +84,10 @@ class CreditWallet(models.Model):
     low_notified = fields.Boolean(readonly=True, copy=False)
     empty_notified = fields.Boolean(readonly=True, copy=False)
 
-    _sql_constraints = [
-        ('company_unique', 'unique(company_id)', 'A company has one wallet.'),
-    ]
+    _company_unique = models.Constraint(
+        'unique(company_id)',
+        'A company has one wallet.',
+    )
 
     @api.depends('company_id')
     def _compute_display_label(self):
@@ -271,7 +272,7 @@ class CreditWallet(models.Model):
 
     def _recipients(self):
         groups = self.env.ref('isd_credit_app.group_credit_manager') | self.env.ref('isd_credit_app.group_credit_vendor')
-        users = groups.sudo().users.filtered(lambda u: u.active and u.email)
+        users = groups.sudo().user_ids.filtered(lambda u: u.active and u.email)
         if self.company_id:
             users = users.filtered(lambda u: self.company_id in u.company_ids
                                    or u.has_group('isd_credit_app.group_credit_vendor'))

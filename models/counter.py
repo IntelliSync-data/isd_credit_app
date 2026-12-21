@@ -11,6 +11,7 @@ class CreditCounter(models.Model):
     rule_id = fields.Many2one('isd.credit.rule', required=True, ondelete='cascade', index=True)
     count = fields.Integer()
 
-    _sql_constraints = [
-        ('wallet_rule_unique', 'unique(wallet_id, rule_id)', 'One counter per wallet and price.'),
-    ]
+    _wallet_rule_unique = models.Constraint(
+        'unique(wallet_id, rule_id)',
+        'One counter per wallet and price.',
+    )

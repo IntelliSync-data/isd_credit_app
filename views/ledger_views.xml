@@ -94,7 +94,7 @@
                 <filter name="added" string="Added" domain="[('kind', '!=', 'consume')]"/>
                 <separator/>
                 <filter name="date" string="Date" date="date"/>
-                <group expand="0">
+                <group>
                     <filter name="group_rule" string="Action" context="{'group_by': 'rule_id'}"/>
                     <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
                     <filter name="group_module" string="Module" context="{'group_by': 'module_id'}"/>

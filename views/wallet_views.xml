@@ -81,7 +81,7 @@
         <field name="model_id" ref="model_isd_credit_wallet"/>
         <field name="state">code</field>
         <field name="path">credit</field>
-        <field name="groups_id" eval="[(4, ref('isd_credit_app.group_credit_user'))]"/>
+        <field name="group_ids" eval="[(4, ref('isd_credit_app.group_credit_user'))]"/>
         <field name="code">action = model.action_open_overview()</field>
     </record>
 </odoo>

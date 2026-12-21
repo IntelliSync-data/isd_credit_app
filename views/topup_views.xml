@@ -86,7 +86,7 @@
                 <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
                 <separator/>
                 <filter name="approved_on" string="Decided On" date="approved_on"/>
-                <group expand="0">
+                <group>
                     <filter name="group_currency" string="Currency" context="{'group_by': 'currency_id'}"/>
                     <filter name="group_month" string="Month" context="{'group_by': 'approved_on:month'}"/>
                     <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>

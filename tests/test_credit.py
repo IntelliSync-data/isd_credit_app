@@ -22,15 +22,15 @@ class TestCredit(TransactionCase):
         Users = cls.env['res.users'].with_context(no_reset_password=True)
         cls.employee = Users.create({
             'name': 'Credit Employee', 'login': 'credit_employee', 'lang': 'en_US', 'email': 'emp@example.com',
-            'groups_id': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref('base.group_partner_manager').id])],
+            'group_ids': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref('base.group_partner_manager').id])],
         })
         cls.colleague = Users.create({
             'name': 'Credit Colleague', 'login': 'credit_colleague', 'lang': 'en_US', 'email': 'col@example.com',
-            'groups_id': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref('base.group_partner_manager').id])],
+            'group_ids': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref('base.group_partner_manager').id])],
         })
         cls.manager = Users.create({
             'name': 'Credit Manager', 'login': 'credit_manager', 'lang': 'en_US', 'email': 'mgr@example.com',
-            'groups_id': [(6, 0, [cls.env.ref('base.group_user').id,
+            'group_ids': [(6, 0, [cls.env.ref('base.group_user').id,
                                   cls.env.ref('isd_credit_app.group_credit_manager').id])],
         })
         # The messages are checked in English, whatever languages the database has
