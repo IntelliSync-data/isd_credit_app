@@ -121,6 +121,25 @@ class TestCredit(TransactionCase):
         partner.with_user(self.employee).write({'phone': '123'})
         self.assertEqual(self.wallet.balance, 7)
 
+    def test_check_before_acting_charges_nothing(self):
+        """_check_crud raises what the edit would raise, on the values after it, and spends nothing."""
+        self._set_balance(system=3)
+        partner = self.env['res.partner'].create({'name': 'P'})
+        phone = self.env['ir.model.fields']._get('res.partner', 'phone')
+        self._price('write', 5, write_field_ids=[(6, 0, phone.ids)], domain="[('phone', '!=', False)]")
+        Rule = self.Rule.with_user(self.employee)
+        mine = partner.with_user(self.employee)
+        with self.assertRaisesRegex(UserError, 'Not enough credit'):
+            Rule._check_crud(mine, 'write', {'phone': '123'})
+        Rule._check_crud(mine, 'write', {'phone': False})   # the filter does not match after the edit
+        Rule._check_crud(mine, 'write', {'name': 'P2'})     # not a priced field
+        self.Rule._check_crud(partner, 'write', {'phone': '123'})  # ISD is never charged
+        self._set_balance(system=10)
+        Rule._check_crud(mine, 'write', {'phone': '123'})
+        self.assertEqual(self.wallet.balance, 10)
+        self.assertFalse(partner.phone)
+        self.assertFalse(self.env['isd.credit.ledger'].search([('kind', '=', 'consume')]))
+
     def test_unlink_and_domain(self):
         self._set_balance(system=10)
         company = self.env['res.partner'].create({'name': 'Co', 'is_company': True})

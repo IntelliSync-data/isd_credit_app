@@ -4,7 +4,7 @@ from collections import defaultdict
 from lxml import etree
 
 from odoo import _, api, fields, models, tools
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tools.safe_eval import safe_eval
 
 OPERATIONS = [
@@ -235,6 +235,52 @@ class CreditRule(models.Model):
             changed = set(vals)
             entries = tuple(e for e in entries if not e[3] or changed.intersection(e[3]))
         self._charge(entries, records)
+
+    @api.model
+    def _check_crud(self, records, operation, vals=None):
+        """Raise now the error this create, edit or delete would raise for credit, without
+        charging anything. For an edit the price filter is checked on the records as they
+        will be once `vals` is written.
+
+        For a module about to do something outside Odoo that the charge cannot undo, such as
+        sending an invoice to a tax provider: check first, act, then write as usual (which
+        charges)."""
+        Wallet = self.env['isd.credit.wallet']
+        if not records or Wallet._exempt():
+            return
+        entries = self._index()['crud'].get(records._name, {}).get(operation)
+        if operation == 'write' and vals and entries:
+            changed = set(vals)
+            entries = tuple(e for e in entries if not e[3] or changed.intersection(e[3]))
+        if not entries:
+            return
+        preview = records.sudo()
+        if operation == 'write' and vals:
+            # New records on top of the real ones: the filter sees the values after the edit
+            preview = preview.browse().concat(*[preview.new(vals, origin=record) for record in preview])
+        needs = defaultdict(int)
+        for rule_id, credits, domain, _fields, per in entries:
+            if not credits:
+                continue
+            matched = preview.filtered_domain(safe_eval(domain)) if domain else preview
+            if not matched:
+                continue
+            for company, group in self._by_company(records.browse(matched._origin.ids)):
+                wallet = Wallet._get_wallet(company)
+                count = max(len(group), 1)
+                if per > 1:
+                    counter = self.env['isd.credit.counter'].sudo().search(
+                        [('wallet_id', '=', wallet.id), ('rule_id', '=', rule_id)], limit=1)
+                    charges = (counter.count + count) // per
+                    needs[wallet] += credits * max(charges, 1)
+                else:
+                    needs[wallet] += credits * count
+        for wallet, credits in needs.items():
+            if wallet.balance < credits:
+                raise UserError(_(
+                    'Not enough credit: this needs %(need)s credits and the system has %(left)s left. '
+                    'Please ask your manager to top up.', need=credits, left=max(wallet.balance, 0)))
+            self.env['isd.credit.limit']._check_user(self.env.user, credits, wallet.company_id)
 
     @api.model
     def _charge_button(self, model, method, ids):
