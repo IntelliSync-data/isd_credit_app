@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Credit (by ISD)',
-    'version': '18.0.1.1.0',
+    'version': '18.0.1.2.0',
     'category': 'ISD Modules',
     'summary': 'Charge the system in credits: a credit allowance per period, a price per action, '
                'top-up requests, per-user limits and low-credit warnings',
@@ -22,6 +22,7 @@ Credit-based billing for the ISD modules running in a hosted Odoo.
     'website': 'https://intellisyncdata.com',
     'license': 'LGPL-3',
     'depends': ['base', 'web', 'mail'],
+    'post_init_hook': 'post_init_hook',
     'data': [
         'security/security.xml',
         'security/ir.model.access.csv',

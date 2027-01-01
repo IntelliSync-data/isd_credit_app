@@ -414,3 +414,24 @@ class TestCredit(TransactionCase):
         with patch.object(type(self.env.cr), 'execute', spy):
             self.wallet._spend(1, 'locked')
         self.assertTrue(any('FOR UPDATE' in q for q in queries))
+
+
+@tagged('post_install', '-at_install')
+class TestCreditDefaults(TransactionCase):
+
+    def test_install_sets_default_packages_and_warning(self):
+        """A fresh install comes with the three VND packages and a warning at 500 credits."""
+        packages = self.env['isd.credit.package'].search([('currency_id.name', '=', 'VND')])
+        self.assertEqual(sorted((p.name, p.credits, p.price) for p in packages),
+                         [('Credit Extra', 10000, 2200000), ('Credit Premier', 4000, 850000),
+                          ('Credit Starter', 2000, 500000)])
+        self.assertEqual(self.env['ir.config_parameter'].sudo().get_param('isd_credit_app.warning_threshold'), '500')
+
+    def test_hook_keeps_what_isd_changed(self):
+        from odoo.addons.isd_credit_app import post_init_hook
+        params = self.env['ir.config_parameter'].sudo()
+        params.set_param('isd_credit_app.warning_threshold', 50)
+        count = self.env['isd.credit.package'].with_context(active_test=False).search_count([])
+        post_init_hook(self.env)
+        self.assertEqual(params.get_param('isd_credit_app.warning_threshold'), '50')
+        self.assertEqual(self.env['isd.credit.package'].with_context(active_test=False).search_count([]), count)
