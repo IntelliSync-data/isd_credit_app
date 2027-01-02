@@ -121,6 +121,25 @@ class TestCredit(TransactionCase):
         partner.with_user(self.employee).write({'phone': '123'})
         self.assertEqual(self.wallet.balance, 7)
 
+    def test_check_before_acting_charges_nothing(self):
+        """_check_crud raises what the edit would raise, on the values after it, and spends nothing."""
+        self._set_balance(system=3)
+        partner = self.env['res.partner'].create({'name': 'P'})
+        phone = self.env['ir.model.fields']._get('res.partner', 'phone')
+        self._price('write', 5, write_field_ids=[(6, 0, phone.ids)], domain="[('phone', '!=', False)]")
+        Rule = self.Rule.with_user(self.employee)
+        mine = partner.with_user(self.employee)
+        with self.assertRaisesRegex(UserError, 'Not enough credit'):
+            Rule._check_crud(mine, 'write', {'phone': '123'})
+        Rule._check_crud(mine, 'write', {'phone': False})   # the filter does not match after the edit
+        Rule._check_crud(mine, 'write', {'name': 'P2'})     # not a priced field
+        self.Rule._check_crud(partner, 'write', {'phone': '123'})  # ISD is never charged
+        self._set_balance(system=10)
+        Rule._check_crud(mine, 'write', {'phone': '123'})
+        self.assertEqual(self.wallet.balance, 10)
+        self.assertFalse(partner.phone)
+        self.assertFalse(self.env['isd.credit.ledger'].search([('kind', '=', 'consume')]))
+
     def test_unlink_and_domain(self):
         self._set_balance(system=10)
         company = self.env['res.partner'].create({'name': 'Co', 'is_company': True})
@@ -414,3 +433,24 @@ class TestCredit(TransactionCase):
         with patch.object(type(self.env.cr), 'execute', spy):
             self.wallet._spend(1, 'locked')
         self.assertTrue(any('FOR UPDATE' in q for q in queries))
+
+
+@tagged('post_install', '-at_install')
+class TestCreditDefaults(TransactionCase):
+
+    def test_install_sets_default_packages_and_warning(self):
+        """A fresh install comes with the three VND packages and a warning at 500 credits."""
+        packages = self.env['isd.credit.package'].search([('currency_id.name', '=', 'VND')])
+        self.assertEqual(sorted((p.name, p.credits, p.price) for p in packages),
+                         [('Credit Extra', 10000, 2200000), ('Credit Premier', 4000, 850000),
+                          ('Credit Starter', 2000, 500000)])
+        self.assertEqual(self.env['ir.config_parameter'].sudo().get_param('isd_credit_app.warning_threshold'), '500')
+
+    def test_hook_keeps_what_isd_changed(self):
+        from odoo.addons.isd_credit_app import post_init_hook
+        params = self.env['ir.config_parameter'].sudo()
+        params.set_param('isd_credit_app.warning_threshold', 50)
+        count = self.env['isd.credit.package'].with_context(active_test=False).search_count([])
+        post_init_hook(self.env)
+        self.assertEqual(params.get_param('isd_credit_app.warning_threshold'), '50')
+        self.assertEqual(self.env['isd.credit.package'].with_context(active_test=False).search_count([]), count)
